@@ -1,0 +1,31 @@
+# Environnement
+.env
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.so
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Donnees (ignorer le contenu mais garder le dossier)
+data/*
+!data/.gitkeep
+!data/NIPS-2017-attention-is-all-you-need-Paper.pdf
+
+# Systeme
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
