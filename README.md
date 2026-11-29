@@ -7,13 +7,20 @@ A multimodal RAG (Retrieval-Augmented Generation) application that lets you uplo
 1. **Upload** a PDF from the interface
 2. The document is automatically **chunked and vectorized** using Gemini embeddings
 3. Vectors are stored in **PostgreSQL + pgvector**
-4. When you ask a question, the app retrieves the most relevant chunks via **cosine similarity search** and sends them to **Gemini** to generate a grounded answer
+4. **pgvector** retrieves up to 20 candidate chunks by cosine similarity.
+5. A multilingual **cross-encoder** reranks the candidates, and **Gemini** generates an answer using up to five of the highest-ranked chunks.
 
 ```
 [PDF upload] → [chunking] → [Gemini embeddings] → [pgvector storage]
                                                           ↓
-[User question] → [embed question] → [cosine search] → [Gemini generation] → [Answer]
+[User question] → [embed question] → [cosine search] → [cross-encoder reranking] → [Gemini generation] → [Answer]
 ```
+
+### Cross-encoder reranking
+
+The reranker reads the question and each candidate chunk together, then scores how relevant that chunk is to the question. This gives passages lower in the initial vector ranking a chance to reach the context sent to Gemini. The app displays the selected excerpts in reranked order, with bars showing their original cosine similarity scores.
+
+The first query with at least two candidate passages loads the model and downloads its weights from Hugging Face if they are missing from the local cache. Subsequent queries reuse the loaded model within the same process.
 
 ## Stack
 
@@ -21,6 +28,7 @@ A multimodal RAG (Retrieval-Augmented Generation) application that lets you uplo
 |---|---|
 | LLM & Embeddings | Google Gemini (`gemini-2.5-flash` + `gemini-embedding-2`) |
 | Vector database | PostgreSQL 16 + pgvector |
+| Reranking | Sentence Transformers with [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) |
 | Frontend | Streamlit |
 | Infrastructure | Docker |
 
@@ -77,7 +85,7 @@ streamlit run app.py
 1. Open [http://localhost:8501](http://localhost:8501)
 2. Upload a PDF using the file uploader — ingestion starts automatically
 3. Once indexed, type your question and click **Search**
-4. The app displays the generated answer alongside the source excerpts and their relevance scores
+4. Read the generated answer and expand the source excerpts to inspect the passages used as context.
 
 ## Notes
 

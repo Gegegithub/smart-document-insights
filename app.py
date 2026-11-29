@@ -83,11 +83,13 @@ if search_button and query:
 
     with col_right:
         st.markdown("### Sources & Scores")
+        if rows:
+            st.caption("Sources ordered by the cross-encoder. Bars show cosine similarity.")
         for i, (src, chunk, modality, score) in enumerate(rows):
             icon = "📄" if modality == "text" else "🖼️"
             filename = src.split("/")[-1].split("\\")[-1]
             st.markdown(f"**{icon} Source {i+1}:** {filename}")
-            st.progress(float(score), text=f"Relevance: {score:.1%}")
+            st.progress(max(0.0, min(1.0, float(score))), text=f"Cosine similarity: {score:.3f}")
             with st.expander("View excerpt"):
                 st.caption(f"Type: {modality.upper()}")
                 st.info(chunk[:300] + "..." if len(chunk) > 300 else chunk)

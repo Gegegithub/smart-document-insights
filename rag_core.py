@@ -1,15 +1,26 @@
-import os
+from contextlib import closing
+from functools import lru_cache
+
 from dotenv import load_dotenv
-from google import genai
 from db import get_conn
 from gemini_utils import embed_text, client, GEN_MODEL
 
 load_dotenv()
 
+RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
+RERANK_CANDIDATES = 20
+
+
+@lru_cache(maxsize=1)
+def get_reranker():
+    from sentence_transformers import CrossEncoder
+
+    return CrossEncoder(RERANK_MODEL)
+
+
 def retrieve(query: str, k=5):
     q_emb = embed_text(query)
-    conn = get_conn()
-    with conn.cursor() as cur:
+    with closing(get_conn()) as conn, conn.cursor() as cur:
         cur.execute("""
             SELECT source, chunk, modality,
                    1 - (embedding <=> %s::vector) AS score
@@ -20,7 +31,14 @@ def retrieve(query: str, k=5):
         return cur.fetchall()
 
 def answer(query: str, k=5):
-    rows = retrieve(query, k=k)
+    candidates = retrieve(query, k=max(k, RERANK_CANDIDATES))
+    if len(candidates) > 1:
+        pairs = [(query, chunk) for _, chunk, _, _ in candidates]
+        scores = get_reranker().predict(pairs, show_progress_bar=False)
+        ranked = sorted(zip(scores, candidates), key=lambda item: item[0], reverse=True)
+        rows = [row for _, row in ranked[:k]]
+    else:
+        rows = candidates[:k]
     context = "\n\n".join([f"[{m}] {c}" for _, c, m, _ in rows])
 
     prompt = f"""

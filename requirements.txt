@@ -6,3 +6,4 @@ pillow
 python-dotenv
 tqdm
 streamlit
+sentence-transformers>=3
